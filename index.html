@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PS4 Viewer</title>
+<meta name="claude:search" content="A capture card viewer for playing a PS4 on an iPad in Safari with a liquid glass design. Zero-lag mode, performance presets, picture settings, audio and picture in picture. Similar to an HDMI monitor app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--text:#fff;--mute:rgba(255,255,255,.62);--glass:rgba(255,255,255,.13);--glass2:rgba(255,255,255,.22);--edge:rgba(255,255,255,.35);--accent:#0a84ff;--bg1:#0b1d3a;--bg2:#2a1450;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--text:#10203a;--mute:rgba(16,32,58,.6);--glass:rgba(255,255,255,.5);--glass2:rgba(255,255,255,.75);--edge:rgba(255,255,255,.9);--bg1:#cfe3ff;--bg2:#e5d6ff}}
+:root[data-theme="dark"]{--text:#fff;--mute:rgba(255,255,255,.62);--glass:rgba(255,255,255,.13);--glass2:rgba(255,255,255,.22);--edge:rgba(255,255,255,.35);--bg1:#0b1d3a;--bg2:#2a1450}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;background:linear-gradient(135deg,var(--bg1),var(--bg2)) fixed}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);opacity:.7;z-index:0}
+body::before{width:50vmax;height:50vmax;left:-15vmax;top:-10vmax;background:#0a84ff}
+body::after{width:45vmax;height:45vmax;right:-15vmax;bottom:-12vmax;background:#bf5af2}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid var(--edge);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.18)}
+#setup{position:relative;z-index:1;max-width:600px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:2.1rem;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+p.sub{margin:0 0 22px;color:var(--mute)}
+h2{font-size:.95rem;font-weight:600;color:var(--mute);margin:24px 6px 8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px}
+.seg button{background:transparent;color:var(--text);border:0;border-radius:20px;padding:12px 6px;font:inherit;cursor:pointer;transition:background .2s}
+.seg button b{display:block;font-weight:600}
+.seg button span{font-size:.78rem;color:var(--mute)}
+.seg button.on{background:var(--glass2);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 8px rgba(0,0,0,.2)}
+.group{padding:4px 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--glass)}
+.row:last-child{border-bottom:0}
+.row label{flex:1}
+.row small{display:block;color:var(--mute);font-size:.78rem}
+select{background:var(--glass);color:var(--text);border:1px solid var(--edge);border-radius:12px;padding:9px 10px;font:inherit;max-width:55%}
+select option{color:#000}
+input[type=range]{width:45%;accent-color:var(--accent)}
+input:disabled,.dim{opacity:.4}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:var(--glass2);position:relative;cursor:pointer;transition:background .2s;border:1px solid var(--edge)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+.sw:checked{background:#30d158}
+.sw:checked::after{transform:translateX(20px)}
+#go{width:100%;margin-top:22px;background:var(--accent);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:24px;padding:17px;font:inherit;font-weight:600;font-size:1.1rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px rgba(10,132,255,.45);cursor:pointer}
+#msg{margin-top:12px;color:#ff8a7a;min-height:1.4em;text-align:center}
+.tip{margin:18px 6px 0;color:var(--mute);font-size:.82rem}
+#stage{display:none;position:fixed;inset:0;background:#000;z-index:5}
+#v{width:100%;height:100%;object-fit:contain;background:#000}
+#hud{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:6px;border-radius:30px;color:#fff;font-size:.85rem;transition:opacity .25s}
+#hud.hide{opacity:0;pointer-events:none}
+#hud button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:22px;padding:10px 16px;font:inherit;font-weight:500}
+#stats{padding:0 12px;color:rgba(255,255,255,.75);white-space:nowrap}
+#ov{position:fixed;display:none;padding:10px 14px;border-radius:18px;color:#fff;font:600 .8rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;touch-action:none;z-index:6;min-width:150px;cursor:grab}
+#ov i{font-style:normal;float:right;margin-left:16px}
+#ov small{display:block;clear:both;font-weight:400;color:rgba(255,255,255,.7);font-size:.7rem}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;display:none;z-index:5}
+#cross::before,#cross::after{content:"";position:absolute;background:#30d158;box-shadow:0 0 3px #000}
+#cross::before{left:10px;top:0;width:2px;height:22px}
+#cross::after{top:10px;left:0;height:2px;width:22px}
+textarea,input{-webkit-user-select:text;user-select:text}
+.tf{flex:1;min-width:0;background:var(--glass);color:var(--text);border:1px solid var(--edge);border-radius:12px;padding:9px;font:inherit}
+.mini{background:var(--glass2);color:var(--text);border:1px solid var(--edge);border-radius:12px;padding:8px 14px;font:inherit}
+#main{position:absolute;inset:0;display:flex}
+#vw{position:relative;flex:1;min-width:0;min-height:0;background:#000}
+#dv{display:none;flex:0 0 16px;background:rgba(255,255,255,.14);touch-action:none;position:relative;cursor:col-resize}
+#dv::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:48px;margin:-24px 0 0 -2px;border-radius:2px;background:rgba(255,255,255,.7)}
+#dv.h{cursor:row-resize}
+#dv.h::after{width:48px;height:4px;margin:-2px 0 0 -24px}
+#side{display:none;flex:0 0 auto;flex-direction:column;background:#10151f;color:#fff;min-width:0;min-height:0;overflow:hidden}
+#side.fl{z-index:7;border-radius:22px;border:1px solid rgba(255,255,255,.3);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#grip{display:none;height:22px;flex:0 0 auto;touch-action:none;position:relative}
+#grip::after{content:"";position:absolute;left:50%;top:9px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:rgba(255,255,255,.55)}
+#side.fl #grip{display:block}
+#rz{display:none;position:absolute;right:0;bottom:0;width:36px;height:36px;touch-action:none;z-index:3}
+#rz::after{content:"";position:absolute;right:8px;bottom:8px;width:14px;height:14px;border-right:3px solid rgba(255,255,255,.7);border-bottom:3px solid rgba(255,255,255,.7);border-radius:0 0 6px 0}
+#side.fl #rz{display:block}
+#tabs{display:flex;gap:6px;padding:8px;overflow-x:auto;flex:0 0 auto}
+#tabs button{flex:0 0 auto;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:16px;padding:8px 14px;font:inherit;font-size:.85rem}
+#tabs button.on{background:#0a84ff}
+#panes{flex:1;position:relative;min-height:0}
+.pane{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+.pane.on{display:block}
+.pane.bi{background:#10151f;color:#fff;padding:12px;overflow:auto}
+.pane.bi.on{display:block}
+.pane textarea{width:100%;height:100%;background:transparent;color:#fff;border:0;outline:0;font:inherit;resize:none}
+.pane .big{font:700 3rem ui-monospace,Menlo,monospace;margin:8px 0}
+.pane.bi button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:14px;padding:10px 18px;font:inherit;margin-right:8px}
+body.dg iframe{pointer-events:none}
+#qp{--text:#fff;position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 74px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(380px,92vw);display:none;flex-direction:column;z-index:9;color:#fff;padding:14px;background:rgba(20,24,34,.55)}
+#qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#qpre{display:flex;gap:6px;margin-bottom:6px}
+#qpre button{flex:1}
+#qbody{overflow-y:auto;flex:1}
+.qr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.qr label{flex:1}
+#qp select{color:#fff;background:rgba(255,255,255,.16);max-width:50%}
+#qp select option{color:#000}
+#qp input[type=range]{width:50%}
+#qp .mini{color:#fff}
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>PS4 Viewer</h1>
+  <p class="sub">Plug in your capture card and play.</p>
+
+  <div class="glass seg" id="presets">
+    <button data-p="fast"><b>Instant</b><span>720p · 60</span></button>
+    <button data-p="balanced"><b>Balanced</b><span>1080p · 60</span></button>
+    <button data-p="sharp"><b>Sharp</b><span>1080p · 30</span></button>
+  </div>
+
+  <h2>Speed</h2>
+  <div class="glass group">
+    <div class="row"><label for="pure">Zero-lag mode<small>Turns off picture effects and stats so frames show as fast as possible</small></label><input id="pure" class="sw" type="checkbox" checked></div>
+    <div class="row"><label for="aud">Game audio<small>Use wired headphones. Bluetooth adds delay</small></label><input id="aud" class="sw" type="checkbox" checked></div>
+  </div>
+
+  <h2>Capture</h2>
+  <div class="glass group">
+    <div class="row"><label for="dev">Capture card<small>Plugged in after opening? Reload the page</small></label><select id="dev"></select></div>
+    <div class="row"><label for="res">Resolution</label><select id="res"><option value="720">720p</option><option value="1080">1080p</option></select></div>
+    <div class="row"><label for="fps">Frame rate</label><select id="fps"><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
+    <div class="row"><label for="fit">Screen fit</label><select id="fit"><option value="contain">Fit</option><option value="cover">Fill (crops edges)</option></select></div>
+  </div>
+
+  <h2>Picture <span id="pnote"></span></h2>
+  <div class="glass group" id="pic">
+    <div class="row"><label for="bri">Brightness</label><input id="bri" type="range" min="70" max="140" value="100"></div>
+    <div class="row"><label for="con">Contrast</label><input id="con" type="range" min="70" max="140" value="100"></div>
+    <div class="row"><label for="sat">Color</label><input id="sat" type="range" min="50" max="160" value="100"></div>
+    
+  </div>
+
+  <h2>Apps</h2>
+  <div class="glass group">
+    <div class="row"><label for="lay">Layout<small>Where apps sit next to the game</small></label><select id="lay"><option value="right">Split: right</option><option value="left">Split: left</option><option value="bottom">Split: bottom</option><option value="top">Split: top</option><option value="float">Floating window</option></select></div>
+    <div class="row"><label for="sz">Panel size<small>You can also drag the divider while playing</small></label><input id="sz" type="range" min="15" max="70" value="35"></div>
+    <div class="row"><label for="aopen">Open panel at start</label><input id="aopen" class="sw" type="checkbox"></div>
+    <div id="applist"></div>
+    <div class="row"><input id="appn" class="tf" placeholder="Name"><input id="appu" class="tf" placeholder="Website address"><button id="addapp" class="mini">Add</button></div>
+  </div>
+  <p class="tip">Apps are websites. Sites that block embedding show a blank panel, so use Open in new tab for those. For YouTube, paste an embed link such as youtube.com/embed/VIDEO_ID.</p>
+
+  <h2>Performance overlay</h2>
+  <div class="glass group">
+    <div class="row"><label for="st">Show overlay<small>FPS, frame time, worst frame, dropped frames</small></label><input id="st" class="sw" type="checkbox" checked></div>
+    <div class="row"><label for="pos">Position<small>You can also drag it while playing</small></label><select id="pos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="c">Custom (dragged)</option></select></div>
+    <div class="row"><label for="ovs">Size</label><input id="ovs" type="range" min="80" max="150" value="100"></div>
+  </div>
+
+  <h2>Tools</h2>
+  <div class="glass group">
+    <div class="row"><label for="xh">Crosshair<small>A small center marker for shooters</small></label><input id="xh" class="sw" type="checkbox"></div>
+    <div class="row"><label for="awake">Keep screen on<small>Stops the iPad from dimming while you play</small></label><input id="awake" class="sw" type="checkbox" checked></div>
+  </div>
+
+  <button id="go">Start playing</button>
+  <div id="msg" role="alert"></div>
+  <p class="tip">Tap Share, then Add to Home Screen, for a full-screen app. While playing, tap the screen to show the controls. Picture in Picture keeps the game floating over other apps.</p>
+</div>
+
+<div id="stage">
+  <div id="main"><div id="vw"><video id="v" autoplay playsinline muted disablepictureinpicture="false" x-webkit-airplay="deny"></video><div id="cross"></div></div><div id="dv"></div><div id="side"><div id="grip"></div><div id="tabs"></div><div id="panes"></div><div id="rz"></div></div></div>
+  <div id="qp" class="glass"><div id="qhead"><b>Controls</b><button id="qx" class="mini">Done</button></div><div id="qpre"></div><div id="qbody"></div></div>
+  <div id="ov" class="glass"></div>
+  <div id="hud" class="glass"><button id="qb">Controls</button><button id="back">Exit</button><button id="pip">Picture in Picture</button><button id="shot">Screenshot</button><button id="rec">Record</button><button id="appb">Apps</button><button id="full">Fullscreen</button><span id="stats"></span></div>
+</div>
+
+<script>
+var P={fast:{res:"720",fps:"60"},balanced:{res:"1080",fps:"60"},sharp:{res:"1080",fps:"30"}};
+var $=function(i){return document.getElementById(i)};
+var ids=["dev","res","fps","fit","bri","con","sat","aud","st","pure","pos","ovs","xh","awake","lay","sz","aopen"];
+var stream=null,timer=null,hideT=null,cur="fast";
+function save(){try{var o={preset:cur};ids.forEach(function(i){o[i]=$(i).type==="checkbox"?$(i).checked:$(i).value});localStorage.setItem("ps4v2",JSON.stringify(o))}catch(e){}}
+function load(){try{var o=JSON.parse(localStorage.getItem("ps4v2")||"null");if(!o){applyPreset("fast");return}cur=o.preset||cur;ids.forEach(function(i){if(o[i]===undefined||i==="dev")return;if($(i).type==="checkbox")$(i).checked=o[i];else $(i).value=o[i]})}catch(e){applyPreset("fast")}}
+function mark(){document.querySelectorAll("#presets button").forEach(function(b){b.classList.toggle("on",b.dataset.p===cur)})}
+function applyPreset(p){cur=p;$("res").value=P[p].res;$("fps").value=P[p].fps;mark();save()}
+document.querySelectorAll("#presets button").forEach(function(b){b.onclick=function(){applyPreset(b.dataset.p)}});
+["res","fps"].forEach(function(i){$(i).onchange=function(){cur="custom";mark();save()}});
+function filt(){
+  var pure=$("pure").checked,v=$("v");
+  v.style.filter=pure?"none":"brightness("+$("bri").value+"%) contrast("+$("con").value+"%) saturate("+$("sat").value+"%)";
+  v.style.objectFit=$("fit").value;
+  ["bri","con","sat"].forEach(function(i){$(i).disabled=pure});
+  $("pic").classList.toggle("dim",pure);
+  $("pnote").textContent=pure?"(off in zero-lag mode)":"";
+  place();$("cross").style.display=$("xh").checked?"block":"none";
+  if(stream&&$("stage").style.display==="block"){
+    if(pure||!$("st").checked)stopStats();else startStats();
+  }
+}
+ids.forEach(function(i){$(i).addEventListener("input",function(){filt();save()})});
+async function devices(){
+  var sel=$("dev"),prev=sel.value;sel.innerHTML="";
+  try{
+    var l=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==="videoinput"});
+    if(!l.length){sel.innerHTML="<option value=''>No device found</option>";return}
+    l.forEach(function(d,n){var o=document.createElement("option");o.value=d.deviceId;o.textContent=d.label||("Camera "+(n+1));sel.appendChild(o)});
+    if(prev)sel.value=prev;
+  }catch(e){sel.innerHTML="<option value=''>Unavailable</option>"}
+}
+async function start(){
+  $("msg").textContent="";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("msg").textContent="This browser can’t read capture cards. Use Safari on iPadOS 17 or later.";return}
+  stop();
+  var h=+$("res").value,w=h===1080?1920:1280,f=+$("fps").value,id=$("dev").value;
+  var vid={width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}};
+  if(id)vid.deviceId={exact:id};
+  var au=$("aud").checked?{echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0}:false;
+  try{
+    try{stream=await navigator.mediaDevices.getUserMedia({video:vid,audio:au})}
+    catch(e1){stream=await navigator.mediaDevices.getUserMedia({video:vid,audio:false})}
+  }catch(e){
+    $("msg").textContent=e&&e.name==="NotAllowedError"?"Camera access was blocked. Allow it in Safari settings for this site, then try again.":"Couldn’t open the capture card. Check it’s plugged in and not used by another app.";
+    return;
+  }
+  await devices();
+  var v=$("v");v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");v.srcObject=stream;v.muted=!$("aud").checked||!stream.getAudioTracks().length;
+  try{v.autoPictureInPicture=true}catch(e){}
+  filt();
+  $("setup").style.display="none";$("stage").style.display="block";
+  buildSide();sideOpen=$("aopen").checked;layout();
+  try{await v.play()}catch(e){}
+  poke();
+  startStats();wake();
+}
+function stop(){stopStats();if(wl){try{wl.release()}catch(e){}wl=null}$("ov").style.display="none";if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("v").srcObject=null}
+function poke(){$("hud").classList.remove("hide");clearTimeout(hideT);hideT=setTimeout(function(){$("hud").classList.add("hide")},3500)}
+var frames=0,last=0,iv=[],t0=0,rv=0,wl=null,dr=null,cx=12,cy=60,mr=null,chunks=[],clip=null;
+var statsActive=false;
+function stopStats(){
+  if(timer){clearInterval(timer);timer=null}
+  if(rv){try{if($("v").cancelVideoFrameCallback)$("v").cancelVideoFrameCallback(rv)}catch(e){}}
+  rv=0;statsActive=false;iv=[];$("ov").style.display="none";
+}
+function startStats(){
+  if(statsActive||!stream||$("pure").checked||!$("st").checked)return;
+  var v=$("v");statsActive=true;last=0;iv=[];t0=performance.now();
+  if(v.requestVideoFrameCallback){
+    var cb=function(now){if(!statsActive)return;if(last)iv.push(now-last);last=now;if(iv.length>120)iv.shift();rv=v.requestVideoFrameCallback(cb)};
+    rv=v.requestVideoFrameCallback(cb);
+  }
+  timer=setInterval(paint,1000);place();
+}
+function paint(){
+  var o=$("ov");if(!$("st").checked||$("pure").checked||!statsActive){o.style.display="none";return}
+  o.style.display="block";
+  var v=$("v"),s=stream&&stream.getVideoTracks()[0];if(!s)return;
+  var t=s.getSettings(),n=iv.length,avg=0,mx=0;
+  iv.forEach(function(x){avg+=x;if(x>mx)mx=x});avg=n?avg/n:0;
+  var fps=avg?1000/avg:(t.frameRate||0),q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null;
+  var m=Math.floor((performance.now()-t0)/60000);
+  o.innerHTML="FPS<i>"+fps.toFixed(0)+"</i><br>Frame time<i>"+(avg?avg.toFixed(1):"–")+" ms</i><br>Worst frame<i>"+(mx?mx.toFixed(0):"–")+" ms</i><br>Dropped<i>"+(q?q.droppedVideoFrames:0)+"</i><small>"+t.width+"×"+t.height+" · "+m+" min"+(v.requestVideoFrameCallback?"":" · limited stats")+"</small>";
+}
+function place(){
+  var o=$("ov"),p=$("pos").value;
+  o.style.left=o.style.right=o.style.top=o.style.bottom="auto";o.style.zoom=$("ovs").value/100;
+  if(p==="c"){o.style.left=cx+"px";o.style.top=cy+"px";return}
+  o.style[p[0]==="t"?"top":"bottom"]="calc(env(safe-area-inset-"+(p[0]==="t"?"top":"bottom")+",0px) + 12px)";
+  o.style[p[1]==="l"?"left":"right"]="12px";
+}
+$("ov").addEventListener("pointerdown",function(e){var r=this.getBoundingClientRect();dr={x:e.clientX-r.left,y:e.clientY-r.top};this.setPointerCapture(e.pointerId);e.stopPropagation()});
+$("ov").addEventListener("pointermove",function(e){if(!dr)return;cx=Math.max(0,Math.min(innerWidth-60,e.clientX-dr.x));cy=Math.max(0,Math.min(innerHeight-40,e.clientY-dr.y));$("pos").value="c";place()});
+$("ov").addEventListener("pointerup",function(){if(dr){dr=null;save();try{localStorage.setItem("ps4pos",JSON.stringify([cx,cy]))}catch(e){}}});
+$("ov").addEventListener("click",function(e){e.stopPropagation()});
+async function wake(){try{if($("awake").checked&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}}
+function note(t){$("stats").textContent=t;setTimeout(function(){$("stats").textContent=""},3000)}
+function giveFile(f){try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return}}catch(e){}note("Saving isn’t supported here")}
+$("shot").onclick=function(e){e.stopPropagation();var v=$("v");if(!v.videoWidth)return;var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(function(b){if(b)giveFile(new File([b],"ps4-"+Date.now()+".png",{type:"image/png"}))},"image/png")};
+$("rec").onclick=function(e){
+  e.stopPropagation();
+  if(clip){giveFile(clip);clip=null;$("rec").textContent="Record";return}
+  if(mr&&mr.state==="recording"){mr.stop();return}
+  if(!stream||!window.MediaRecorder){note("Recording isn’t supported here");return}
+  chunks=[];try{mr=new MediaRecorder(stream)}catch(x){note("Recording isn’t supported here");return}
+  mr.ondataavailable=function(ev){if(ev.data.size)chunks.push(ev.data)};
+  mr.onstop=function(){var t=mr.mimeType||"video/mp4";clip=new File(chunks,"ps4-clip."+(t.indexOf("mp4")>-1?"mp4":"webm"),{type:t});$("rec").textContent="Save clip"};
+  mr.start();$("rec").textContent="Stop";
+};
+var sideOpen=false,fl={x:80,y:90,w:380,h:420},drag=null,act=0,panes={},apps=[{n:"Notes",u:"builtin:notes"},{n:"Timer",u:"builtin:timer"}];
+function loadApps(){try{var a=JSON.parse(localStorage.getItem("ps4apps")||"null");if(a&&a.length)apps=a;var q=JSON.parse(localStorage.getItem("ps4fl")||"null");if(q)fl=q}catch(e){}}
+function saveApps(){try{localStorage.setItem("ps4apps",JSON.stringify(apps))}catch(e){}}
+function renderList(){
+  var l=$("applist");l.innerHTML="";
+  apps.forEach(function(a,i){
+    var r=document.createElement("div");r.className="row";
+    var lb=document.createElement("label");lb.textContent=a.n;
+    var s=document.createElement("small");s.textContent=a.u.indexOf("builtin:")===0?"Built in":a.u;lb.appendChild(s);
+    var b=document.createElement("button");b.className="mini";b.textContent="Remove";
+    b.onclick=function(){apps.splice(i,1);saveApps();renderList()};
+    r.appendChild(lb);r.appendChild(b);l.appendChild(r);
+  });
+}
+$("addapp").onclick=function(){
+  var n=$("appn").value.trim(),u=$("appu").value.trim();if(!u)return;
+  if(!/^https?:\/\//i.test(u))u="https://"+u;
+  if(!n)n=u.replace(/^https?:\/\//,"").split("/")[0];
+  apps.push({n:n,u:u});saveApps();renderList();$("appn").value="";$("appu").value="";
+};
+function mkBuiltin(k){
+  var d=document.createElement("div");d.className="pane bi";
+  if(k==="notes"){
+    var t=document.createElement("textarea");t.placeholder="Notes";
+    try{t.value=localStorage.getItem("ps4note")||""}catch(e){}
+    t.oninput=function(){try{localStorage.setItem("ps4note",t.value)}catch(e){}};d.appendChild(t);
+  }else{
+    var o=document.createElement("div");o.className="big";o.textContent="00:00.0";
+    var t0=0,el=0,id=0,b=document.createElement("button"),r=document.createElement("button");b.textContent="Start";r.textContent="Reset";
+    var f=function(){var x=el+(t0?performance.now()-t0:0),m=Math.floor(x/60000),s=(x%60000)/1000;o.textContent=(m<10?"0":"")+m+":"+(s<10?"0":"")+s.toFixed(1)};
+    b.onclick=function(){if(t0){el+=performance.now()-t0;t0=0;clearInterval(id);b.textContent="Start"}else{t0=performance.now();id=setInterval(f,100);b.textContent="Stop"}f()};
+    r.onclick=function(){el=0;if(t0)t0=performance.now();f()};
+    d.appendChild(o);d.appendChild(b);d.appendChild(r);
+  }
+  return d;
+}
+function pick(i){
+  act=i;
+  if(!panes[i]){
+    var a=apps[i],p;
+    if(a.u.indexOf("builtin:")===0)p=mkBuiltin(a.u.slice(8));
+    else{p=document.createElement("iframe");p.className="pane";p.src=a.u;p.setAttribute("allow","autoplay; picture-in-picture; fullscreen; clipboard-write; encrypted-media")}
+    panes[i]=p;$("panes").appendChild(p);
+  }
+  Object.keys(panes).forEach(function(k){panes[k].classList.toggle("on",+k===i)});
+  [].forEach.call($("tabs").querySelectorAll("button[data-i]"),function(b){b.classList.toggle("on",+b.dataset.i===i)});
+}
+function buildSide(){
+  var t=$("tabs");t.innerHTML="";$("panes").innerHTML="";panes={};
+  apps.forEach(function(a,i){var b=document.createElement("button");b.textContent=a.n;b.dataset.i=i;b.onclick=function(){pick(i)};t.appendChild(b)});
+  var o=document.createElement("button");o.textContent="Open in new tab";
+  o.onclick=function(){var a=apps[act];if(a&&a.u.indexOf("builtin:")!==0)window.open(a.u,"_blank")};t.appendChild(o);
+  if(apps.length)pick(0);
+}
+function layout(){
+  var m=$("lay").value,sd=$("side"),dv=$("dv"),f=m==="float",h=m==="bottom"||m==="top",sz=+$("sz").value;
+  $("main").style.flexDirection={right:"row",left:"row-reverse",bottom:"column",top:"column-reverse",float:"row"}[m];
+  sd.style.display=sideOpen?"flex":"none";
+  dv.style.display=(sideOpen&&!f)?"block":"none";
+  dv.classList.toggle("h",h);sd.classList.toggle("fl",f);
+  if(f){sd.style.position="fixed";sd.style.left=fl.x+"px";sd.style.top=fl.y+"px";sd.style.width=fl.w+"px";sd.style.height=fl.h+"px"}
+  else{sd.style.position="relative";sd.style.left=sd.style.top="auto";sd.style.width=h?"100%":sz+"%";sd.style.height=h?sz+"%":"100%"}
+}
+function dragOn(on){document.body.classList.toggle("dg",on)}
+function mv(e){
+  if(!drag)return;
+  if(drag.t==="dv"){
+    var m=$("lay").value,r=$("main").getBoundingClientRect(),p;
+    if(m==="right")p=(r.right-e.clientX)/r.width;else if(m==="left")p=(e.clientX-r.left)/r.width;else if(m==="bottom")p=(r.bottom-e.clientY)/r.height;else p=(e.clientY-r.top)/r.height;
+    $("sz").value=Math.max(15,Math.min(70,Math.round(p*100)));
+  }else if(drag.t==="mv"){fl.x=Math.max(0,Math.min(innerWidth-80,e.clientX-drag.dx));fl.y=Math.max(0,Math.min(innerHeight-60,e.clientY-drag.dy))}
+  else{fl.w=Math.max(220,Math.min(innerWidth,drag.w+e.clientX-drag.x));fl.h=Math.max(160,Math.min(innerHeight,drag.h+e.clientY-drag.y))}
+  layout();
+}
+function up(){if(drag){drag=null;dragOn(0);save();try{localStorage.setItem("ps4fl",JSON.stringify(fl))}catch(e){}}}
+$("dv").addEventListener("pointerdown",function(e){drag={t:"dv"};this.setPointerCapture(e.pointerId);dragOn(1)});
+$("grip").addEventListener("pointerdown",function(e){drag={t:"mv",dx:e.clientX-fl.x,dy:e.clientY-fl.y};this.setPointerCapture(e.pointerId);dragOn(1)});
+$("rz").addEventListener("pointerdown",function(e){drag={t:"rs",x:e.clientX,y:e.clientY,w:fl.w,h:fl.h};this.setPointerCapture(e.pointerId);dragOn(1)});
+["dv","grip","rz"].forEach(function(i){$(i).addEventListener("pointermove",mv);$(i).addEventListener("pointerup",up);$(i).addEventListener("pointercancel",up)});
+$("side").addEventListener("click",function(e){e.stopPropagation()});
+$("dv").addEventListener("click",function(e){e.stopPropagation()});
+$("appb").onclick=function(e){e.stopPropagation();sideOpen=!sideOpen;layout()};
+var QS=[["Zero-lag mode","pure","c"],["Game audio","aud","c"],["Resolution","res","s"],["Frame rate","fps","s"],["Screen fit","fit","s"],["Brightness","bri","r"],["Contrast","con","r"],["Color","sat","r"],["Overlay","st","c"],["Overlay position","pos","s"],["Overlay size","ovs","r"],["Crosshair","xh","c"],["Apps layout","lay","s"],["Panel size","sz","r"]];
+function syncQP(){
+  QS.forEach(function(s){var o=$(s[1]),q=$("q_"+s[1]);if(!q)return;if(o.type==="checkbox")q.checked=o.checked;else q.value=o.value});
+  ["bri","con","sat"].forEach(function(i){$("q_"+i).disabled=$("pure").checked});
+}
+function liveRes(){
+  var t=stream&&stream.getVideoTracks()[0];if(!t)return;var h=+$("res").value;
+  t.applyConstraints({width:{ideal:h===1080?1920:1280},height:{ideal:h},frameRate:{ideal:+$("fps").value}}).catch(function(){note("Restart to change this")});
+  iv=[];
+}
+function buildQP(){
+  var b=$("qbody"),pr=$("qpre");b.innerHTML="";pr.innerHTML="";
+  [["fast","Instant"],["balanced","Balanced"],["sharp","Sharp"]].forEach(function(p){
+    var x=document.createElement("button");x.className="mini";x.textContent=p[1];
+    x.onclick=function(){applyPreset(p[0]);liveRes();syncQP()};pr.appendChild(x);
+  });
+  QS.forEach(function(s){
+    var o=$(s[1]),r=document.createElement("div"),l=document.createElement("label"),q;
+    r.className="qr";l.textContent=s[0];
+    if(s[2]==="c"){q=document.createElement("input");q.type="checkbox";q.className="sw"}
+    else if(s[2]==="s"){q=document.createElement("select");q.innerHTML=o.innerHTML}
+    else{q=document.createElement("input");q.type="range";q.min=o.min;q.max=o.max}
+    q.id="q_"+s[1];
+    q.addEventListener("input",function(){
+      if(o.type==="checkbox")o.checked=q.checked;else o.value=q.value;
+      if(s[1]==="res"||s[1]==="fps"){cur="custom";mark();liveRes()}
+      if(s[1]==="aud")$("v").muted=!o.checked||!(stream&&stream.getAudioTracks().length);
+      filt();layout();save();syncQP();
+    });
+    r.appendChild(l);r.appendChild(q);b.appendChild(r);
+  });
+}
+buildQP();
+$("qb").onclick=function(e){e.stopPropagation();var p=$("qp");if(p.style.display==="flex")p.style.display="none";else{syncQP();p.style.display="flex"}};
+$("qx").onclick=function(e){e.stopPropagation();$("qp").style.display="none"};
+$("qp").addEventListener("click",function(e){e.stopPropagation()});
+$("go").onclick=start;
+$("back").onclick=function(e){e.stopPropagation();stop();$("stage").style.display="none";$("setup").style.display="block";devices()};
+$("full").onclick=function(e){e.stopPropagation();var s=$("stage");try{(s.requestFullscreen||s.webkitRequestFullscreen).call(s)}catch(x){}};
+$("pip").onclick=async function(e){
+  e.stopPropagation();var v=$("v");
+  try{
+    if(document.pictureInPictureElement){await document.exitPictureInPicture()}
+    else if(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture")){v.webkitSetPresentationMode(v.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture")}
+    else if(v.requestPictureInPicture){await v.requestPictureInPicture()}
+    else{$("stats").textContent="Picture in Picture isn’t available here"}
+  }catch(x){$("stats").textContent="Couldn’t start Picture in Picture"}
+};
+$("stage").addEventListener("click",function(){if($("hud").classList.contains("hide"))poke();else $("hud").classList.add("hide")});
+try{var pp=JSON.parse(localStorage.getItem("ps4pos")||"null");if(pp){cx=pp[0];cy=pp[1]}}catch(e){}
+loadApps();renderList();load();mark();filt();devices();
+</script>
+</body>
+</html>
